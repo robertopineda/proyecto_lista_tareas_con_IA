@@ -1,0 +1,5 @@
+# Dependencias de ejecución (versión inmediatamente anterior a la última estable)
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.3
+SQLAlchemy==2.1.9

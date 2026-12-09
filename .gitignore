@@ -1,0 +1,23 @@
+# Entornos virtuales
+.venv/
+venv/
+
+# Caché de Python y pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Bases de datos locales (se crean al arrancar la API)
+*.db
+*.sqlite3
+
+# Secretos y configuración local
+.env
+.streamlit/secrets.toml
+.claude/settings.local.json
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

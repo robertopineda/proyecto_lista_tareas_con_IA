@@ -1,0 +1,26 @@
+[server]
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+# Tokens base del design system (ver DESIGN_SYSTEM.md y panel/theme.py).
+[theme]
+base = "light"
+primaryColor = "#287A09"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F7F7"
+textColor = "#3C3C3C"
+borderColor = "#E5E5E5"
+greenColor = "#2D7309"
+orangeColor = "#A34700"
+redColor = "#C9302C"
+blueColor = "#155FB0"
+linkColor = "#155FB0"
+font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap, sans-serif"
+headingFont = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap, sans-serif"
+headingFontWeights = [900, 800]
+baseRadius = "12px"
+buttonRadius = "12px"
+showWidgetBorder = true

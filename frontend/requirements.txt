@@ -1,0 +1,4 @@
+# Dependencias del panel (versión inmediatamente anterior a la última estable)
+streamlit==1.67.0
+requests==2.34.1
+
