@@ -113,6 +113,10 @@ def test_timeout_is_friendly():
         client.list_todos()
 
 
+def test_docs_url_points_to_swagger():
+    assert TodoApiClient("http://127.0.0.1:8000/api").docs_url == "http://127.0.0.1:8000/docs"
+
+
 def test_summarize():
     todos = [{"status": "pending"}, {"status": "done"}, {"status": "pending"}]
     assert summarize(todos) == {"total": 3, "pending": 2, "done": 1}

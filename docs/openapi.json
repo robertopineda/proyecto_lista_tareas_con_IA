@@ -2,7 +2,12 @@
   "openapi": "3.1.0",
   "info": {
     "title": "To-Do List API",
-    "description": "API REST para gestionar una lista de tareas (to-do list).",
+    "summary": "CRUD de tareas con fechas y límite diario. FastAPI + SQLite.",
+    "description": "\nAPI REST para gestionar una **lista de tareas** (*to-do list*). Es el backend\n(Modelo + Controlador) de una arquitectura MVC cuyo panel de control en Streamlit\nconsume esta API por HTTP.\n\n## Reglas de negocio\n| Regla | Error si no se cumple |\n|---|---|\n| `title` obligatorio, de 1 a 200 caracteres (se recortan espacios) | `422` |\n| `start_date` y `end_date` obligatorias, formato `AAAA-MM-DD` | `422` |\n| `start_date` ≤ `end_date` | `422` |\n| Máximo **5 tareas por día**: una tarea ocupa todos los días de su rango | `409` |\n| No se admiten campos desconocidos | `422` |\n| La tarea debe existir | `404` |\n\n## Formato de error\nLos errores de negocio devuelven `{\"detail\": \"mensaje legible\"}`.\nLos de validación (`422`) devuelven la lista de campos con problemas.\n\n## Cómo probarla aquí\nAbre un endpoint, pulsa **Try it out**, elige un ejemplo y pulsa **Execute**.\n",
+    "contact": {
+      "name": "Repositorio del proyecto",
+      "url": "https://github.com/robertopineda/proyecto_lista_tareas_con_IA"
+    },
     "version": "1.0.0"
   },
   "paths": {
@@ -12,7 +17,7 @@
           "todos"
         ],
         "summary": "Listar tareas",
-        "description": "Devuelve todas las tareas. Admite filtro opcional por estado.",
+        "description": "Devuelve todas las tareas ordenadas por fecha de inicio. Con `?status=pending` o `?status=done` filtra por estado.",
         "operationId": "listTodos",
         "parameters": [
           {
@@ -28,15 +33,15 @@
                   "type": "null"
                 }
               ],
-              "description": "Filtra por estado: pending o done.",
+              "description": "Filtra por estado: `pending` o `done`.",
               "title": "Status"
             },
-            "description": "Filtra por estado: pending o done."
+            "description": "Filtra por estado: `pending` o `done`."
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Lista de tareas (puede estar vacía).",
             "content": {
               "application/json": {
                 "schema": {
@@ -66,7 +71,7 @@
           "todos"
         ],
         "summary": "Crear una tarea",
-        "description": "Crea una tarea nueva en estado `pending`. Requiere fecha de inicio y fecha final (inicio ≤ final). Un mismo día no puede tener más de 5 tareas.",
+        "description": "Crea una tarea nueva en estado `pending`.\n\n- `title`, `start_date` y `end_date` son obligatorios; `description` es opcional.\n- `start_date` no puede ser posterior a `end_date`.\n- Ningún día del rango puede superar el máximo de tareas por día.",
         "operationId": "createTodo",
         "requestBody": {
           "required": true,
@@ -74,13 +79,46 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TodoCreate"
+              },
+              "examples": {
+                "un_dia": {
+                  "summary": "Tarea de un solo día",
+                  "value": {
+                    "title": "Llamar al dentista",
+                    "start_date": "2026-12-08",
+                    "end_date": "2026-12-08"
+                  }
+                },
+                "varios_dias": {
+                  "summary": "Tarea de varios días con descripción",
+                  "value": {
+                    "title": "Preparar presentación",
+                    "description": "Diapositivas para la reunión del lunes",
+                    "start_date": "2026-12-08",
+                    "end_date": "2026-12-11"
+                  }
+                },
+                "fechas_invertidas": {
+                  "summary": "❌ Inicio posterior al final (422)",
+                  "value": {
+                    "title": "Mal fechada",
+                    "start_date": "2026-12-10",
+                    "end_date": "2026-12-01"
+                  }
+                },
+                "sin_fechas": {
+                  "summary": "❌ Faltan las fechas (422)",
+                  "value": {
+                    "title": "Sin fechas"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Successful Response",
+            "description": "La tarea creada, con su `id`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -93,6 +131,9 @@
             "description": "Algún día del rango ya tiene el máximo de tareas (5).",
             "content": {
               "application/json": {
+                "example": {
+                  "detail": "El día 08/12/2026 ya tiene 5 tareas programadas; el máximo es 5 por día."
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -118,6 +159,7 @@
           "todos"
         ],
         "summary": "Obtener una tarea",
+        "description": "Devuelve el detalle de una tarea concreta.",
         "operationId": "getTodo",
         "parameters": [
           {
@@ -128,6 +170,9 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "description": "Identificador de la tarea.",
+              "examples": [
+                1
+              ],
               "title": "Todo Id"
             },
             "description": "Identificador de la tarea."
@@ -135,7 +180,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "La tarea solicitada.",
             "content": {
               "application/json": {
                 "schema": {
@@ -148,6 +193,9 @@
             "description": "La tarea no existe.",
             "content": {
               "application/json": {
+                "example": {
+                  "detail": "La tarea con id 42 no existe."
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -171,7 +219,7 @@
           "todos"
         ],
         "summary": "Actualizar una tarea",
-        "description": "Actualiza parcialmente el título, la descripción, el estado o las fechas. Las fechas siguen las mismas reglas que al crear.",
+        "description": "Actualiza parcialmente una tarea: solo cambian los campos enviados.\n\n- Debe enviarse al menos un campo.\n- `description: null` borra la descripción.\n- Las fechas siguen las mismas reglas que al crear; si solo se envía una, se compara con la que ya tenía la tarea.",
         "operationId": "updateTodo",
         "parameters": [
           {
@@ -182,6 +230,9 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "description": "Identificador de la tarea.",
+              "examples": [
+                1
+              ],
               "title": "Todo Id"
             },
             "description": "Identificador de la tarea."
@@ -193,13 +244,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TodoUpdate"
+              },
+              "examples": {
+                "completar": {
+                  "summary": "Marcar como completada",
+                  "value": {
+                    "status": "done"
+                  }
+                },
+                "reabrir": {
+                  "summary": "Volver a pendiente",
+                  "value": {
+                    "status": "pending"
+                  }
+                },
+                "renombrar": {
+                  "summary": "Cambiar título y descripción",
+                  "value": {
+                    "title": "Nuevo título",
+                    "description": "Nueva descripción"
+                  }
+                },
+                "mover_fechas": {
+                  "summary": "Cambiar las fechas",
+                  "value": {
+                    "start_date": "2026-12-15",
+                    "end_date": "2026-12-16"
+                  }
+                },
+                "borrar_descripcion": {
+                  "summary": "Quitar la descripción",
+                  "value": {}
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "La tarea actualizada.",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,6 +295,9 @@
             "description": "La tarea no existe.",
             "content": {
               "application/json": {
+                "example": {
+                  "detail": "La tarea con id 42 no existe."
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -222,6 +308,9 @@
             "description": "Algún día del rango ya tiene el máximo de tareas (5).",
             "content": {
               "application/json": {
+                "example": {
+                  "detail": "El día 08/12/2026 ya tiene 5 tareas programadas; el máximo es 5 por día."
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -245,6 +334,7 @@
           "todos"
         ],
         "summary": "Eliminar una tarea",
+        "description": "Elimina la tarea de forma permanente. No devuelve contenido.",
         "operationId": "deleteTodo",
         "parameters": [
           {
@@ -255,6 +345,9 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "description": "Identificador de la tarea.",
+              "examples": [
+                1
+              ],
               "title": "Todo Id"
             },
             "description": "Identificador de la tarea."
@@ -262,12 +355,15 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Tarea eliminada (sin contenido)."
           },
           "404": {
             "description": "La tarea no existe.",
             "content": {
               "application/json": {
+                "example": {
+                  "detail": "La tarea con id 42 no existe."
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -293,10 +389,10 @@
           "health"
         ],
         "summary": "Estado del servicio",
-        "operationId": "health_health_get",
+        "operationId": "health",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "`ok` si la API responde.",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,7 +400,7 @@
                     "type": "string"
                   },
                   "type": "object",
-                  "title": "Response Health Health Get"
+                  "title": "Response Health"
                 }
               }
             }
@@ -590,7 +686,11 @@
   "tags": [
     {
       "name": "todos",
-      "description": "Operaciones CRUD sobre tareas."
+      "description": "Operaciones CRUD sobre tareas: listar, consultar, crear, actualizar y eliminar."
+    },
+    {
+      "name": "health",
+      "description": "Comprobación de que el servicio está en marcha."
     }
   ]
 }

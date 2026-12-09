@@ -23,7 +23,7 @@ que trabaja desde la terminal.
 - Cada tarea tiene **fecha de inicio y fecha final obligatorias**, y la de inicio no puede ser posterior a la final.
 - **Máximo 5 tareas por día.** Una tarea ocupa todos los días entre su inicio y su fin. Si algún día ya está lleno, la API responde `409 Conflict` indicando qué día es.
 - Errores claros con `HTTPException`. Por ejemplo, una tarea inexistente devuelve `404` con `{"detail": "La tarea con id 42 no existe."}`.
-- Documentación **OpenAPI 3.1** automática (Swagger y ReDoc), exportada además a `docs/openapi.json`.
+- Documentación interactiva con **Swagger UI** (`/docs`, también al abrir `/`) y **ReDoc** (`/redoc`), sobre una especificación **OpenAPI 3.1** que se exporta a `docs/openapi.json`. Ver [Documentación de la API](#-documentación-de-la-api-swagger).
 
 **Panel de control (frontend)**
 - **Resumen**: tarjeta de progreso con un mensaje que cambia según tu avance, más los totales de tareas, pendientes, completadas y "para hoy".
@@ -64,13 +64,14 @@ schemas (Pydantic): contrato de entrada/salida y validación
 │   ├── app/
 │   │   ├── main.py                # Crea la app FastAPI, CORS y rutas
 │   │   ├── core/config.py         # Configuración por variables de entorno
+│   │   ├── core/openapi.py        # Textos, ejemplos y ajustes de Swagger
 │   │   ├── db/database.py         # Motor SQLite, sesiones, migración
 │   │   ├── models/todo.py         # M: modelo ORM Todo + estados
 │   │   ├── schemas/todo.py        # Contratos Pydantic (validación + OpenAPI)
 │   │   ├── repositories/          # Acceso a datos
 │   │   ├── controllers/           # C: lógica de negocio
 │   │   └── routes/todos.py        # Endpoints /api/todos
-│   ├── tests/                     # 28 pruebas (pytest + TestClient)
+│   ├── tests/                     # 36 pruebas (pytest + TestClient)
 │   └── scripts/export_openapi.py  # Genera docs/openapi.json
 ├── frontend/                      # V: panel Streamlit
 │   ├── app.py                     # Página principal
@@ -79,7 +80,7 @@ schemas (Pydantic): contrato de entrada/salida y validación
 │   │   ├── validation.py          # Validación del formulario
 │   │   ├── components.py          # Resumen, lista, formulario, acciones
 │   │   └── theme.py               # Design system: tokens y estilos
-│   ├── tests/                     # 32 pruebas (cliente, validación, UI con AppTest)
+│   ├── tests/                     # 33 pruebas (cliente, validación, UI con AppTest)
 │   ├── .streamlit/config.toml     # Tema base
 │   └── DESIGN_SYSTEM.md           # Paleta, tipografía, principios de usabilidad
 └── docs/openapi.json              # Especificación OpenAPI generada
@@ -117,7 +118,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
-python -m pytest                       # 28 pruebas
+python -m pytest                       # 36 pruebas
 uvicorn app.main:app --reload          # http://127.0.0.1:8000/docs
 
 # 3. Terminal 2: panel
@@ -125,7 +126,7 @@ cd frontend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                       # 32 pruebas
+python -m pytest                       # 33 pruebas
 streamlit run app.py                   # http://localhost:8501
 ```
 
@@ -137,6 +138,28 @@ Variables de entorno opcionales:
 | `MAX_TODOS_PER_DAY` | Backend y panel | `5` | Límite de tareas por día |
 | `CORS_ORIGINS` | Backend | `http://localhost:5500,http://127.0.0.1:5500` | Orígenes que pueden llamar a la API desde el navegador. El panel de Streamlit no lo necesita, porque hace las peticiones desde el servidor. |
 | `API_URL` | Panel | `http://127.0.0.1:8000/api` | Dónde está la API |
+
+## 📖 Documentación de la API (Swagger)
+
+Con la API en marcha:
+
+| URL | Qué es |
+|---|---|
+| <http://127.0.0.1:8000/> | Redirige a Swagger UI |
+| <http://127.0.0.1:8000/docs> | **Swagger UI**: documentación interactiva para probar cada endpoint desde el navegador |
+| <http://127.0.0.1:8000/redoc> | **ReDoc**: la misma documentación en formato de lectura |
+| <http://127.0.0.1:8000/openapi.json> | Especificación OpenAPI 3.1 (también en [`docs/openapi.json`](docs/openapi.json)) |
+
+Qué incluye:
+- **Descripción con las reglas de negocio** y el error que devuelve cada una (`404`, `409`, `422`).
+- **Ejemplos listos para ejecutar** en *Try it out*. Para crear: tarea de un día, de varios días, y dos inválidos (fechas invertidas o sin fechas) para ver el `422`. Para actualizar: completar, reabrir, renombrar, mover fechas o quitar la descripción.
+- **Ejemplos de las respuestas de error** (`404`, `409`) con su mensaje real.
+- Interfaz configurada con *Try it out* activado, buscador de endpoints y duración de cada petición.
+- El panel enlaza a Swagger desde su pie de página.
+
+Los textos y ejemplos están en `backend/app/core/openapi.py`, separados de las rutas.
+
+> ⚠️ Swagger UI y ReDoc cargan sus archivos JavaScript y CSS desde un CDN (jsDelivr), como hace FastAPI por defecto. **Sin internet, `/docs` y `/redoc` se ven en blanco**, aunque la API y `/openapi.json` siguen funcionando.
 
 ## 🔌 Endpoints
 
@@ -159,9 +182,10 @@ POST /api/todos
 
 Estas comprobaciones se ejecutaron de verdad durante el desarrollo:
 
-- **Backend:** `python -m pytest` → **28 pruebas superadas**. Cubren los cinco endpoints, los errores 404, 409 y 422, la validación de fechas, el límite por día (incluidas tareas de varios días) y la migración de una base antigua.
-- **Frontend:** `python -m pytest` → **32 pruebas superadas**. Cubren el cliente HTTP con sesión simulada, las validaciones y la interfaz con `streamlit.testing.v1.AppTest` (crear, completar, eliminar, filtros, orden, escapado de HTML y API caída).
+- **Backend:** `python -m pytest` → **36 pruebas superadas**. Cubren los cinco endpoints, los errores 404, 409 y 422, la validación de fechas, el límite por día (incluidas tareas de varios días), la migración de una base antigua y la documentación: que `/docs`, `/redoc` y `/openapi.json` se sirven, que la raíz redirige, y que **los ejemplos documentados devuelven de verdad el código que anuncian**.
+- **Frontend:** `python -m pytest` → **33 pruebas superadas**. Cubren el cliente HTTP con sesión simulada, las validaciones y la interfaz con `streamlit.testing.v1.AppTest` (crear, completar, eliminar, filtros, orden, escapado de HTML y API caída).
 - **Prueba de punta a punta** con la API real: desde el panel se crearon, completaron y eliminaron tareas, y el resumen pasó de 2/2/0 a 2/1/1 y luego a 1/0/1 (total/pendientes/completadas).
+- **Swagger UI probado en el navegador** (Edge con Playwright) contra una API temporal: la raíz redirige a `/docs`, se ven las 6 operaciones y se ejecutaron peticiones desde *Try it out*: crear con el ejemplo válido → `201`, con fechas invertidas → `422`, listar → `200` con la tarea creada, y consultar el id 999 → `404`. ReDoc también cargó.
 - **Revisión visual:** capturas del panel en Edge con Playwright. Sirvieron para detectar y corregir tres detalles: un título duplicado, el peso de letra de los botones y el espaciado de las filas.
 - **Contraste de color:** calculado con la fórmula WCAG. Todos los textos superan 4.5:1 (nivel AA).
 
@@ -175,6 +199,7 @@ Todo se hizo conversando con Claude Code (modelo **Claude Opus 5.5**) desde la t
 4. **Corrección de un error real:** el panel en ejecución falló con `TypeError: render_create_form() takes 1 positional argument but 2 were given`. Claude Code comprobó que el código en disco era correcto y que la causa era que **Streamlit no había recargado un módulo modificado**. No era un problema de datos, así que no se borró nada; bastó con reiniciar el panel.
 5. **Design system:** tomando como referencia los principios del [blog de diseño de Duolingo](https://blog.duolingo.com/hub/design/), se rediseñó el panel. El blog no publica paleta ni fuentes, así que **los colores y la tipografía (Nunito) son propios**, con el contraste verificado. Detalles en [`frontend/DESIGN_SYSTEM.md`](frontend/DESIGN_SYSTEM.md).
 6. **Publicación:** este README y el repositorio en GitHub.
+7. **Documentación Swagger:** descripción de las reglas, ejemplos ejecutables, ejemplos de errores, redirección de `/` a `/docs`, enlace desde el panel y pruebas en el navegador. Durante la prueba se vio que el `--reload` de uvicorn detectó el cambio pero siguió sirviendo la versión anterior. Se reinició la API y se comprobó otra vez.
 
 ### Qué hizo la IA y qué hizo la persona
 
@@ -194,13 +219,16 @@ Se documentan a propósito, porque la veracidad también consiste en decir qué 
 - **Fuente web:** Nunito se carga desde Google Fonts. Sin internet, el panel usa la fuente del sistema.
 - **Recarga de Streamlit:** si cambias módulos de `frontend/panel/` con el panel en marcha, puede hacer falta reiniciar Streamlit.
 - `docs/openapi.json` se regenera a mano con `python scripts/export_openapi.py`.
+- **Swagger y ReDoc dependen de un CDN:** sin internet, `/docs` y `/redoc` se ven en blanco.
+- **El `--reload` de uvicorn puede quedarse a medias en Windows:** si la API no refleja un cambio, reiníciala.
 
 ## 🛣️ Próximos pasos
 
 - [ ] Garantizar el límite diario a nivel de base de datos (transacciones o bloqueo).
 - [ ] Migraciones con Alembic.
 - [ ] Autenticación (por ejemplo, OAuth2 con JWT) y tareas por usuario.
-- [ ] Integración continua con GitHub Actions para ejecutar las 60 pruebas en cada *push*.
+- [ ] Integración continua con GitHub Actions para ejecutar las 69 pruebas en cada *push*.
+- [ ] Servir los archivos de Swagger UI desde el propio servidor para que la documentación funcione sin internet.
 - [ ] Contenedores (Docker Compose) para levantar API y panel con un solo comando.
 - [ ] Pasar de SQLite a PostgreSQL para uso multiusuario.
 

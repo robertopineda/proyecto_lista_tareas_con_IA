@@ -49,6 +49,12 @@ class TodoApiClient:
         self.timeout = timeout
         self.session = session or requests.Session()
 
+    @property
+    def docs_url(self) -> str:
+        """URL de Swagger UI: la raíz del servidor de la API + /docs."""
+        root = self.base_url.removesuffix("/api")
+        return f"{root}/docs"
+
     def _request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
         url = f"{self.base_url}{path}"
         try:

@@ -40,4 +40,6 @@ with list_col:
 with form_col:
     components.render_create_form(client, todos)
 
-st.caption(f"API: `{client.base_url}`")
+st.caption(
+    f"API: `{client.base_url}` · [Documentación de la API (Swagger)]({client.docs_url})"
+)

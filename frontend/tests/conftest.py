@@ -10,6 +10,7 @@ class FakeClient:
     """Imita a TodoApiClient guardando las tareas en memoria."""
 
     base_url = "http://fake/api"
+    docs_url = "http://fake/docs"
 
     def __init__(self, todos=None, fail=False):
         self.todos = {t["id"]: dict(t) for t in (todos or [])}
